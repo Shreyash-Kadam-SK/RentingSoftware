@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}New Booking — ToolRent{% endblock %}
+{% block page_title %}New Booking{% endblock %}
+
+{% block content %}
+
+<div class="card" style="max-width: 640px">
+  <form method="POST" action="{{ url_for('booking_new') }}">
+
+    <div class="form-group">
+      <label for="equipment_id">Equipment</label>
+      <select id="equipment_id" name="equipment_id" required>
+        <option value="">Select equipment</option>
+        {% for item in equipment_list %}
+          <option value="{{ item.id }}">{{ item.name }} — ₹{{ "%.0f"|format(item.daily_rate) }}/day ({{ item.total_qty }} units)</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="customer_name">Customer Name</label>
+        <input type="text" id="customer_name" name="customer_name" placeholder="Full name" required/>
+      </div>
+      <div class="form-group">
+        <label for="customer_phone">Phone Number</label>
+        <input type="text" id="customer_phone" name="customer_phone" placeholder="Optional"/>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="start_date">Start Date</label>
+        <input type="date" id="start_date" name="start_date" required/>
+      </div>
+      <div class="form-group">
+        <label for="end_date">End Date</label>
+        <input type="date" id="end_date" name="end_date" required/>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="qty_booked">Quantity</label>
+      <input type="number" id="qty_booked" name="qty_booked" min="1" value="1" required/>
+    </div>
+
+    <!-- CONCEPT: Live cost preview using JavaScript
+         We calculate the cost on the client side (in the browser) as the user
+         fills in the form, so they see the estimated total before submitting. -->
+    <div id="cost-preview" style="display:none; background:var(--surface2); border:1px solid var(--border);
+         border-radius:6px; padding:14px 18px; margin-bottom:20px; font-family:'JetBrains Mono',monospace; font-size:0.85rem">
+      <span style="color:var(--muted)">Estimated cost: </span>
+      <span id="cost-value" style="color:var(--accent); font-size:1.1rem; font-weight:600"></span>
+    </div>
+
+    <div style="display:flex; gap:12px">
+      <button type="submit" class="btn btn-primary">Confirm Booking</button>
+      <a href="{{ url_for('bookings_list') }}" class="btn btn-ghost">Cancel</a>
+    </div>
+
+  </form>
+</div>
+
+<script>
+// CONCEPT: Client-side JavaScript
+// This runs in the browser, not in Python.
+// We're reading form values and computing a cost estimate live.
+
+// Build a map of equipment_id → daily_rate from our template data
+const rates = {
+  {% for item in equipment_list %}
+    "{{ item.id }}": {{ item.daily_rate }},
+  {% endfor %}
+};
+
+function updateCostPreview() {
+  const equipId   = document.getElementById('equipment_id').value;
+  const startVal  = document.getElementById('start_date').value;
+  const endVal    = document.getElementById('end_date').value;
+  const qty       = parseInt(document.getElementById('qty_booked').value) || 1;
+  const preview   = document.getElementById('cost-preview');
+  const costEl    = document.getElementById('cost-value');
+
+  if (equipId && startVal && endVal) {
+    const start = new Date(startVal);
+    const end   = new Date(endVal);
+    const days  = Math.round((end - start) / (1000 * 60 * 60 * 24));
+
+    if (days > 0 && rates[equipId]) {
+      const total = days * rates[equipId] * qty;
+      costEl.textContent = `₹${total.toFixed(0)} (${days} day${days > 1 ? 's' : ''} × ${qty} unit${qty > 1 ? 's' : ''})`;
+      preview.style.display = 'block';
+    } else {
+      preview.style.display = 'none';
+    }
+  }
+}
+
+// Attach the function to all relevant inputs so it updates live
+['equipment_id', 'start_date', 'end_date', 'qty_booked'].forEach(id => {
+  document.getElementById(id).addEventListener('change', updateCostPreview);
+});
+</script>
+
+{% endblock %}

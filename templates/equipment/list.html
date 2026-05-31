@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Equipment — ToolRent{% endblock %}
+{% block page_title %}Equipment{% endblock %}
+
+{% block content %}
+
+<div class="search-bar">
+  <!-- CONCEPT: GET form
+       method="GET" puts search term in the URL: /equipment?search=drill
+       This is different from POST (which sends data invisibly).
+       GET is used for searching/filtering because the URL is shareable. -->
+  <form method="GET" action="{{ url_for('equipment_list') }}" style="display:flex; gap:12px; width:100%">
+    <input type="text" name="search" placeholder="Search equipment..." value="{{ search }}"/>
+    <button type="submit" class="btn btn-ghost">Search</button>
+    {% if search %}
+      <a href="{{ url_for('equipment_list') }}" class="btn btn-ghost">Clear</a>
+    {% endif %}
+  </form>
+  <a href="{{ url_for('equipment_add') }}" class="btn btn-primary">+ Add Equipment</a>
+</div>
+
+<div class="card">
+  {% if items %}
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Category</th>
+        <th>Total Qty</th>
+        <th>Daily Rate</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>
+          <strong>{{ item.name }}</strong>
+          {% if item.description %}
+            <div style="font-size:0.78rem; color:var(--muted); margin-top:2px">{{ item.description[:60] }}{% if item.description|length > 60 %}…{% endif %}</div>
+          {% endif %}
+        </td>
+        <td><span class="badge badge-returned">{{ item.category }}</span></td>
+        <td style="font-family:'JetBrains Mono',monospace">{{ item.total_qty }}</td>
+        <td style="font-family:'JetBrains Mono',monospace">₹{{ "%.0f"|format(item.daily_rate) }}/day</td>
+        <td>
+          <div style="display:flex; gap:8px">
+            <a href="{{ url_for('equipment_edit', item_id=item.id) }}" class="btn btn-ghost btn-sm">Edit</a>
+
+            <!-- CONCEPT: POST form for delete
+                 Deleting with a plain link (GET) is dangerous — browser prefetching
+                 could accidentally delete things. Always use POST for destructive actions. -->
+            <form method="POST" action="{{ url_for('equipment_delete', item_id=item.id) }}"
+                  onsubmit="return confirm('Delete {{ item.name }}? This removes all its bookings too.')">
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🔧</div>
+    <p>{% if search %}No equipment matching "{{ search }}".{% else %}No equipment added yet.{% endif %}</p>
+    <a href="{{ url_for('equipment_add') }}" class="btn btn-primary">Add First Equipment</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

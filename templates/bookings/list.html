@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Bookings — ToolRent{% endblock %}
+{% block page_title %}Bookings{% endblock %}
+
+{% block content %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px">
+  <!-- Filter tabs -->
+  <div style="display:flex; gap:8px">
+    {% for s in ['all', 'active', 'returned', 'cancelled'] %}
+      <a href="{{ url_for('bookings_list', status=s) }}"
+         class="btn btn-sm {% if status_filter == s %}btn-primary{% else %}btn-ghost{% endif %}">
+        {{ s|capitalize }}
+      </a>
+    {% endfor %}
+  </div>
+  <a href="{{ url_for('booking_new') }}" class="btn btn-primary">+ New Booking</a>
+</div>
+
+<div class="card">
+  {% if bookings %}
+  <table>
+    <thead>
+      <tr>
+        <th>Customer</th>
+        <th>Equipment</th>
+        <th>Qty</th>
+        <th>Start</th>
+        <th>End</th>
+        <th>Days</th>
+        <th>Cost</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in bookings %}
+      <tr>
+        <td>
+          <strong>{{ b.customer_name }}</strong>
+          {% if b.customer_phone %}
+            <div style="font-size:0.78rem; color:var(--muted)">{{ b.customer_phone }}</div>
+          {% endif %}
+        </td>
+        <td>{{ b.equipment.name }}</td>
+        <td style="font-family:'JetBrains Mono',monospace">{{ b.qty_booked }}</td>
+        <td style="font-family:'JetBrains Mono',monospace; font-size:0.82rem">{{ b.start_date.strftime('%d %b %Y') }}</td>
+        <td style="font-family:'JetBrains Mono',monospace; font-size:0.82rem">{{ b.end_date.strftime('%d %b %Y') }}</td>
+        <td style="font-family:'JetBrains Mono',monospace">{{ b.total_days }}</td>
+        <td style="font-family:'JetBrains Mono',monospace">₹{{ "%.0f"|format(b.total_cost) }}</td>
+        <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
+        <td>
+          <div style="display:flex; gap:6px">
+            {% if b.status == 'active' %}
+              <form method="POST" action="{{ url_for('booking_return', booking_id=b.id) }}">
+                <button type="submit" class="btn btn-success btn-sm">Return</button>
+              </form>
+              <form method="POST" action="{{ url_for('booking_cancel', booking_id=b.id) }}"
+                    onsubmit="return confirm('Cancel this booking?')">
+                <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+              </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📋</div>
+    <p>No {{ status_filter if status_filter != 'all' else '' }} bookings found.</p>
+    <a href="{{ url_for('booking_new') }}" class="btn btn-primary">Create Booking</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

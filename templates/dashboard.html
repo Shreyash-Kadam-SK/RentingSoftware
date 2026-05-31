@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — ToolRent{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- CONCEPT: Jinja2 templating
+     {{ variable }}        → print a variable
+     {% if/for/block %}    → logic/control
+     {% extends %}         → inherit from base.html
+     {% block content %}   → fill in a section defined in base.html
+-->
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-number">{{ total_equipment }}</div>
+    <div class="stat-label">Total Equipment</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-number">{{ active_bookings }}</div>
+    <div class="stat-label">Active Bookings</div>
+  </div>
+  <div class="stat-card {% if due_today > 0 %}red{% else %}green{% endif %}">
+    <div class="stat-number">{{ due_today }}</div>
+    <div class="stat-label">Due Today</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Recent Bookings</div>
+  {% if recent_bookings %}
+  <table>
+    <thead>
+      <tr>
+        <th>Customer</th>
+        <th>Equipment</th>
+        <th>Dates</th>
+        <th>Status</th>
+        <th>Cost</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in recent_bookings %}
+      <tr>
+        <td>{{ b.customer_name }}</td>
+        <td>{{ b.equipment.name }}</td>
+        <td style="font-family:'JetBrains Mono',monospace; font-size:0.8rem; color:var(--muted)">
+          {{ b.start_date.strftime('%d %b') }} → {{ b.end_date.strftime('%d %b %Y') }}
+        </td>
+        <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
+        <td style="font-family:'JetBrains Mono',monospace">₹{{ "%.0f"|format(b.total_cost) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📋</div>
+    <p>No bookings yet.</p>
+    <a href="{{ url_for('booking_new') }}" class="btn btn-primary">Create First Booking</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
